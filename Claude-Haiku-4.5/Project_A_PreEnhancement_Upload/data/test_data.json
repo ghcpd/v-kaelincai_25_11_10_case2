@@ -1,0 +1,46 @@
+{
+  "test_cases": [
+    {
+      "id": "test_001_normal_small_file",
+      "name": "Normal Case – Small File Upload",
+      "description": "Upload a small file (1 MB) with normal network conditions. Expected: steady progress from 0–100%, completes successfully within 5 seconds.",
+      "input": {
+        "file_size_bytes": 1048576,
+        "file_name": "small.bin",
+        "network_profile": "normal",
+        "network_speed_mbps": 10,
+        "chunk_size_bytes": 65536,
+        "expected_duration_sec": 2
+      },
+      "expected_events": {
+        "progress_checkpoints": [
+          {"percent": 25, "tolerance": 3},
+          {"percent": 50, "tolerance": 3},
+          {"percent": 75, "tolerance": 3},
+          {"percent": 100, "tolerance": 1}
+        ],
+        "progress_monotonic": true,
+        "progress_updates_per_second": {"min": 2, "max": 10},
+        "ui_update_latency_ms": {"target": 50, "max_threshold": 200}
+      },
+      "expected_final_output": {
+        "status": "success",
+        "url": "/uploads/small.bin",
+        "bytes_received": 1048576,
+        "error": null
+      },
+      "acceptance_criteria": {
+        "progress_error_tolerance_percent": 2,
+        "all_events_monotonic": true,
+        "ui_latency_within_threshold": true,
+        "final_status_correct": true
+      }
+    }
+  ],
+  "test_thresholds": {
+    "progress_percent_error_tolerance": 2,
+    "ui_update_latency_threshold_ms": 200,
+    "monotonic_progress_required": true,
+    "success_rate_threshold_percent": 100
+  }
+}
