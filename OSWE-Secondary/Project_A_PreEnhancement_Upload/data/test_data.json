@@ -1,0 +1,39 @@
+[
+  {
+    "name": "normal_small",
+    "description": "Small file completes successfully",
+    "file_size": 104857, 
+    "scale_to_real": false,
+    "network": {"delay_ms": 0},
+    "expect": {"status":"success","min_percent_checkpoints": [25,50,75,100]}
+  },
+  {
+    "name": "large_steady",
+    "description": "Large readable file with steady throughput",
+    "file_size": 200000000,
+    "scale_to_real": true,
+    "network": {"delay_ms": 10},
+    "expect": {"status":"success","min_percent_checkpoints": [10,30,50,70,90,100]}
+  },
+  {
+    "name": "intermittent_network",
+    "description": "Intermittent network: stalls/resumes",
+    "file_size": 5000000,
+    "network": {"delay_ms": 100},
+    "expect": {"status":"success","stalls": true}
+  },
+  {
+    "name": "drop_failure",
+    "description": "Connection drops around midway",
+    "file_size": 2000000,
+    "network": {"delay_ms": 50, "drop_at_bytes": 800_000},
+    "expect": {"status":"failure","error_contains":"simulated network drop"}
+  },
+  {
+    "name": "malformed_chunk",
+    "description": "Server rejects corrupted chunk",
+    "file_size": 2000000,
+    "network": {"delay_ms": 20, "corrupt_at_bytes": 600_000},
+    "expect": {"status":"failure","error_contains": "corrupted_chunk"}
+  }
+]
