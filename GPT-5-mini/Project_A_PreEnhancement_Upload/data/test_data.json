@@ -1,0 +1,37 @@
+[
+  {
+    "id": "normal_small",
+    "file_size": 1024,
+    "network": "10Mbps",
+    "description": "small file, should succeed",
+    "expected": {"final_status": "success"}
+  },
+  {
+    "id": "large_200mb",
+    "file_size": 209715200,
+    "network": "5Mbps",
+    "description": "large file steady upload",
+    "expected": {"final_status": "success"}
+  },
+  {
+    "id": "intermittent",
+    "file_size": 52428800,
+    "network": "intermittent_2Mbps",
+    "description": "pauses and resumes",
+    "expected": {"final_status": "success"}
+  },
+  {
+    "id": "failure_timeout",
+    "file_size": 10485760,
+    "network": "drop",
+    "description": "network drops causing failure",
+    "expected": {"final_status": "failure"}
+  },
+  {
+    "id": "malformed_chunk",
+    "file_size": 2097152,
+    "network": "5Mbps",
+    "description": "server rejects chunk",
+    "expected": {"final_status": "failure"}
+  }
+]
