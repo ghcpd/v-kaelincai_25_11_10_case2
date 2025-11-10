@@ -1,0 +1,37 @@
+[
+  {
+    "id": "normal_small",
+    "file": "small.bin",
+    "size": 10240,
+    "network": {"bandwidth_kbps": 10000, "intermittent": false},
+    "expected": {"success": true, "progress_monotonic": true}
+  },
+  {
+    "id": "large_steady",
+    "file": "big.bin",
+    "size": 209715200,
+    "network": {"bandwidth_kbps": 2000, "intermittent": false},
+    "expected": {"success": true, "progress_monotonic": true}
+  },
+  {
+    "id": "intermittent",
+    "file": "medium.bin",
+    "size": 5242880,
+    "network": {"bandwidth_kbps": 512, "intermittent": true, "pause_ms": 800},
+    "expected": {"success": true, "progress_monotonic": true}
+  },
+  {
+    "id": "failure_network",
+    "file": "medium.bin",
+    "size": 5242880,
+    "network": {"bandwidth_kbps": 128, "intermittent": true, "drop_after_percent": 30},
+    "expected": {"success": false, "error":"network_timeout"}
+  },
+  {
+    "id": "malformed_chunk",
+    "file": "medium.bin",
+    "size": 5242880,
+    "network": {"bandwidth_kbps": 1024, "intermittent": false, "corrupt_chunk": true},
+    "expected": {"success": false, "error":"corrupt_chunk"}
+  }
+]
