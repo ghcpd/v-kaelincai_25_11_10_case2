@@ -1,0 +1,227 @@
+{
+  "test_cases": [
+    {
+      "id": "test_001_normal_small_file",
+      "name": "Normal Case – Small File Upload",
+      "description": "Upload a small file (1 MB) with normal network conditions. Expected: steady progress from 0–100%, completes successfully within 5 seconds.",
+      "input": {
+        "file_size_bytes": 1048576,
+        "file_name": "small.bin",
+        "network_profile": "normal",
+        "network_speed_mbps": 10,
+        "chunk_size_bytes": 65536,
+        "expected_duration_sec": 2
+      },
+      "expected_events": {
+        "progress_checkpoints": [
+          {"percent": 25, "tolerance": 3},
+          {"percent": 50, "tolerance": 3},
+          {"percent": 75, "tolerance": 3},
+          {"percent": 100, "tolerance": 1}
+        ],
+        "progress_monotonic": true,
+        "progress_updates_per_second": {"min": 2, "max": 10},
+        "ui_update_latency_ms": {"target": 50, "max_threshold": 200}
+      },
+      "expected_final_output": {
+        "status": "success",
+        "url": "/uploads/small.bin",
+        "bytes_received": 1048576,
+        "error": null
+      },
+      "acceptance_criteria": {
+        "progress_error_tolerance_percent": 2,
+        "all_events_monotonic": true,
+        "ui_latency_within_threshold": true,
+        "final_status_correct": true
+      }
+    },
+    {
+      "id": "test_002_large_file",
+      "name": "Large File Case – 200 MB Steady Progress",
+      "description": "Upload a 200 MB file with steady network. Expected: continuous monotonic progress from 0–100%, visible progress increments at regular intervals (every 2–5%), completes within 30 seconds.",
+      "input": {
+        "file_size_bytes": 209715200,
+        "file_name": "large.bin",
+        "network_profile": "normal",
+        "network_speed_mbps": 75,
+        "chunk_size_bytes": 1048576,
+        "expected_duration_sec": 30
+      },
+      "expected_events": {
+        "progress_checkpoints": [
+          {"percent": 10, "tolerance": 2},
+          {"percent": 25, "tolerance": 2},
+          {"percent": 50, "tolerance": 2},
+          {"percent": 75, "tolerance": 2},
+          {"percent": 90, "tolerance": 2},
+          {"percent": 100, "tolerance": 1}
+        ],
+        "progress_monotonic": true,
+        "progress_updates_per_second": {"min": 1, "max": 5},
+        "ui_update_latency_ms": {"target": 100, "max_threshold": 200}
+      },
+      "expected_final_output": {
+        "status": "success",
+        "url": "/uploads/large.bin",
+        "bytes_received": 209715200,
+        "error": null
+      },
+      "acceptance_criteria": {
+        "progress_error_tolerance_percent": 2,
+        "all_events_monotonic": true,
+        "ui_latency_within_threshold": true,
+        "final_status_correct": true,
+        "no_progress_regression": true
+      }
+    },
+    {
+      "id": "test_003_intermittent_network",
+      "name": "Intermittent Network Case – Pause & Resume",
+      "description": "Upload 50 MB with simulated network stalls (2 pauses of 2 seconds each at 25% and 75%). Expected: progress stalls during pauses, resumes cleanly after, final status is success. Demonstrates correct handling of temporary network interruptions.",
+      "input": {
+        "file_size_bytes": 52428800,
+        "file_name": "intermittent.bin",
+        "network_profile": "intermittent",
+        "network_speed_mbps": 20,
+        "chunk_size_bytes": 524288,
+        "stalls": [
+          {"at_percent": 25, "duration_sec": 2},
+          {"at_percent": 75, "duration_sec": 2}
+        ],
+        "expected_total_duration_sec": 15
+      },
+      "expected_events": {
+        "progress_checkpoints": [
+          {"percent": 25, "tolerance": 3, "note": "before first stall"},
+          {"percent": 25, "tolerance": 3, "note": "during stall (same)"},
+          {"percent": 50, "tolerance": 3, "note": "resume after stall"},
+          {"percent": 75, "tolerance": 3, "note": "before second stall"},
+          {"percent": 75, "tolerance": 3, "note": "during stall (same)"},
+          {"percent": 100, "tolerance": 1, "note": "resume and complete"}
+        ],
+        "progress_monotonic": true,
+        "stall_detection": true,
+        "resume_behavior": "progress continues from stall point"
+      },
+      "expected_final_output": {
+        "status": "success",
+        "url": "/uploads/intermittent.bin",
+        "bytes_received": 52428800,
+        "error": null
+      },
+      "acceptance_criteria": {
+        "progress_error_tolerance_percent": 3,
+        "all_events_monotonic": true,
+        "stall_not_misreported_as_failure": true,
+        "final_status_correct": true,
+        "no_partial_upload_on_resume": true
+      }
+    },
+    {
+      "id": "test_004_network_timeout_failure",
+      "name": "Network Timeout & Failure Case",
+      "description": "Upload 30 MB; simulate network timeout (connection drop) at 60%. Expected: upload fails gracefully with 'network_timeout' error, UI shows error message, no partial file on server.",
+      "input": {
+        "file_size_bytes": 31457280,
+        "file_name": "timeout.bin",
+        "network_profile": "timeout",
+        "network_speed_mbps": 15,
+        "chunk_size_bytes": 262144,
+        "timeout_at_percent": 60,
+        "timeout_after_sec": 12,
+        "max_retries": 2
+      },
+      "expected_events": {
+        "progress_checkpoints": [
+          {"percent": 25, "tolerance": 3},
+          {"percent": 50, "tolerance": 3},
+          {"percent": 60, "tolerance": 3, "note": "network drops here"}
+        ],
+        "final_event": "error",
+        "error_message": "network_timeout"
+      },
+      "expected_final_output": {
+        "status": "failure",
+        "url": null,
+        "bytes_received": null,
+        "error": "network_timeout",
+        "retry_count": 0
+      },
+      "acceptance_criteria": {
+        "error_before_100_percent": true,
+        "error_message_displayed_to_user": true,
+        "no_partial_file_on_server": true,
+        "client_cleanup_successful": true,
+        "final_status_is_failure": true
+      }
+    },
+    {
+      "id": "test_005_malformed_chunk_retry",
+      "name": "Malformed Chunk & Retry Case",
+      "description": "Upload 25 MB; at 50%, server rejects one chunk (CRC mismatch). Client retries, server accepts retry. Expected: progress pauses, retry happens transparently, upload completes successfully after retry.",
+      "input": {
+        "file_size_bytes": 26214400,
+        "file_name": "retry.bin",
+        "network_profile": "normal",
+        "network_speed_mbps": 15,
+        "chunk_size_bytes": 262144,
+        "inject_malformed_chunk_at_percent": 50,
+        "max_retries": 3
+      },
+      "expected_events": {
+        "progress_checkpoints": [
+          {"percent": 50, "tolerance": 3, "note": "chunk rejected here"},
+          {"percent": 50, "tolerance": 3, "note": "retry in progress"},
+          {"percent": 75, "tolerance": 3, "note": "post-retry progress"},
+          {"percent": 100, "tolerance": 1, "note": "final success"}
+        ],
+        "retry_detected": true,
+        "retry_count": 1,
+        "progress_continues_after_retry": true
+      },
+      "expected_final_output": {
+        "status": "success",
+        "url": "/uploads/retry.bin",
+        "bytes_received": 26214400,
+        "error": null,
+        "retry_count": 1
+      },
+      "acceptance_criteria": {
+        "chunk_rejection_handled": true,
+        "retry_count_accurate": true,
+        "progress_correct_after_retry": true,
+        "final_status_is_success": true,
+        "bytes_match_file_size": true
+      }
+    }
+  ],
+  "test_thresholds": {
+    "progress_percent_error_tolerance": 2,
+    "ui_update_latency_threshold_ms": 200,
+    "monotonic_progress_required": true,
+    "success_rate_threshold_percent": 100,
+    "failure_detection_required": true,
+    "retry_handling_required": true
+  },
+  "pass_fail_criteria": {
+    "pass_if": [
+      "All progress percent values within 2% tolerance of expected",
+      "All progress events strictly monotonic (no backsliding)",
+      "UI update latency ≤ 200ms for 95%+ of updates",
+      "Success cases reach 100% and report correct URL",
+      "Failure cases report error status and error message",
+      "Retry cases increment retry counter and eventually succeed",
+      "No partial uploads after failure"
+    ],
+    "fail_if": [
+      "Any progress value decreases (non-monotonic)",
+      "Progress error > 2% without explanation",
+      "UI latency > 200ms for > 5% of updates",
+      "Success case doesn't reach 100%",
+      "Failure case doesn't report error status",
+      "Partial file remains on server after failure",
+      "Retry not detected or retry counter incorrect"
+    ]
+  }
+}
